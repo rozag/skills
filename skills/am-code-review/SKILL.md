@@ -116,6 +116,12 @@ Go angle by angle. One angle at a time over the whole diff, not one combined rea
 - Tests behaviour, not implementation: breaks on a refactor that keeps behaviour, or mocks what could run for real (pure code, an in-memory fake, a temp dir). Few mocks.
 - Several near-identical tests that differ only in input and expected value → one table-driven test.
 - **Loosened check** with no reason given: lower threshold, wider tolerance, new skip, broader assertion, new lint or type suppression, updated golden file.
+- **Changed or deleted existing tests: suspect by default.** Agents often turn a failing test green by deleting it, skipping it or changing what it expects. A real bug in the old test is rare.
+  - Not suspect: new tests; new cases added to an existing test; mechanical updates forced by an API change (a new required field, a rename) that still check the same behaviour.
+  - Suspect: a deleted test or test case; a new skip, xfail or only; a changed expected value or assertion; a loosened assertion (exact → `>=`, equality → subset, a removed check); a changed fixture or input that avoids the failing path; a lower threshold or longer timeout with no reason.
+  - **Run the old test on the new code** for each suspect change. Export the head to a temp dir outside the repo (`git archive <head> | tar -x -C <tmpdir>`; for uncommitted changes, copy the working tree there instead). Put the base test file in it (`git show <base>:<path>`). Run only those tests. Never check out, stash or touch the index.
+  - Old test passes → no hidden regression (a loosened check is still a finding, above). Old test fails → was the old test wrong? Only if the task, a spec or a commit message asks for the new behaviour, and the new code does what it asks. Then it's not a finding. Else the change hides a regression: one finding with the code defect it hides. Unclear → a question with the old vs the new expectation and the run output.
+  - Can't run it (environment missing) → say so in Coverage, and decide by reading.
 - Empty, single and boundary cases for code on collections, sizes and ranges.
 - Depends on order, timing or the developer's machine (env vars, current dir, network, time zone).
 - A failing test that hides its cause (swallows stderr, bare timeout with no last state) → Optional, with the fix.
@@ -195,7 +201,7 @@ Then one outcome each:
 - **Robustness.** A call that can hang without a timeout, or a transient failure with no bounded retry → Blocker on the main flow of a service; Medium elsewhere.
 - **Data.** Silent data loss or corruption, or a leaked working secret → Blocker anywhere. A secret that worked counts as leaked even after removal: fix = rotate it.
 
-**Tests:** a missing test, a test that can't fail, or an assertion weaker than its claim → Optional by default; Medium when that test would be the only check of a task item or the behaviour is on the main flow; Blocker when the task asked for that test. A loosened check without a reason → Medium; Blocker if it hides a failure the change introduced.
+**Tests:** a missing test, a test that can't fail, or an assertion weaker than its claim → Optional by default; Medium when that test would be the only check of a task item or the behaviour is on the main flow; Blocker when the task asked for that test. A loosened check without a reason → Medium; Blocker if it hides a failure the change introduced. A changed or deleted existing test whose old version fails on the new code, with no task asking for the new behaviour → Blocker; unclear → Medium, as a question. A deleted test with no reason → at least Medium.
 
 **Questions** (spec gap, choice made silently): a finding marked as a question, Medium if the wrong choice is costly to change later (stored format, public API), else Optional.
 
@@ -294,7 +300,7 @@ No sub-agents: run the same angles in sequence, then verify your own candidates 
 
 ## Commands
 
-Allowed when installed: `git` read commands; `gh` to read PRs and fetch the PR head; fetching the task link; the change's own tests and small scripts that settle a candidate (fast, no network, no secrets, in an existing environment); the formatter in check mode and the linter on changed files. Scratch files go in a temp dir outside the repo.
+Allowed when installed: `git` read commands; `gh` to read PRs and fetch the PR head; fetching the task link; the change's own tests and small scripts that settle a candidate (fast, no network, no secrets, in an existing environment); the base version of changed or deleted tests run on the new code, in a temp copy outside the repo; the formatter in check mode and the linter on changed files. Scratch files go in a temp dir outside the repo.
 
 Not allowed: everything the ground rules forbid, plus full suites CI owns. The report lists what ran and what didn't. **A check that didn't run is never reported as passing.**
 
