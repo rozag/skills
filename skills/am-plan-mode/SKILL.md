@@ -150,13 +150,13 @@ Plan is complete. Please review and let me know:
 
 ## Save the plan
 
-After you write the plan, save it to `plans/` in the project root, before you ask for approval. Create `plans/` if it doesn't exist.
+After you write the plan, save it before you ask for approval. Put it where your instructions say plans go, for example a project's `plan/` folder in an agent home. If they say nothing, use `plan/` in the project root. Create the folder if it doesn't exist.
 
-File name: `plans/YYYY-MM-DD-<short-slug>.md`. The slug is a short kebab-case summary of the task, 3-5 words max. Examples:
+File name: `YYYY-MM-DD-<short-slug>.md`. The slug is a short kebab-case summary of the task, 3-5 words max. Examples:
 
-- `plans/2026-02-25-auth-refactor.md`
-- `plans/2026-02-25-add-search-endpoint.md`
-- `plans/2026-02-25-fix-race-condition.md`
+- `plan/2026-02-25-auth-refactor.md`
+- `plan/2026-02-25-add-search-endpoint.md`
+- `plan/2026-02-25-fix-race-condition.md`
 
 Content: the full plan (all sections) as markdown, with this YAML frontmatter at the top:
 
@@ -171,7 +171,7 @@ approach: "[Name of chosen/recommended approach]"
 
 - Update `status` as the task progresses.
 - If you revise the plan after feedback, don't overwrite it. Append a `## Revision Log` section at the bottom, to keep the decision history.
-- If a `.gitignore` exists and the user hasn't said whether to track plans in git, ask.
+- If your instructions don't say whether to track plans in git and a `.gitignore` exists, ask.
 
 ## Execute after approval
 
