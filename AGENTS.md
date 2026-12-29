@@ -17,7 +17,8 @@ Agent skills in the [Agent Skills](https://agentskills.io/specification) format.
 
 - Copy the upstream skill into `skills/am-<name>/` and flatten its dependencies into it.
 - Shorten it with `am-no-fluff`. Behavior must stay the same.
-- Put the upstream `LICENSE` into the skill folder as `LICENSE`, so the copyright notice travels with every install. Add a line at the end of `SKILL.md` that names the source repo.
+- Copy only what the skill needs, usually just `SKILL.md`. No license, credits or agent-specific files.
+- Credit the source in the skill's `README.md` line: "Inspired by [name](link) from owner/repo."
 
 ## Testing a skill
 
