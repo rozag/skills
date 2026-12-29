@@ -72,28 +72,34 @@ For each option give: summary (one line), how it works (high-level steps, not li
 
 Split the recommended approach into concrete, ordered steps. Each step must be small enough to verify on its own. Group steps into phases.
 
+Agents review each step, so a step must not hold too much code. Give every step a rough estimate of changed lines, tests included (e.g. "~150 LOC"). Aim for under ~500 changed lines per step. This is a rough guide, not a hard limit. But a step estimated above ~500 must be split.
+
+Tests first (TDD). Every step that changes behaviour writes its tests first, then the code that makes them pass. Say briefly what the tests check, not test-level detail. If the tests are big, make them a separate step before the implementation step. If they are small, keep one step: tests first, then code.
+
 ```
 ## Task Breakdown
 
 ### Phase 1: [Name, e.g. "Setup / Preparation"]
-- [ ] Step 1.1: [Concrete action]
-- [ ] Step 1.2: [Concrete action]
+- [ ] Step 1.1: [Concrete action] (~[N] LOC)
+- [ ] Step 1.2: [Concrete action] (~[N] LOC)
   **Checkpoint:** [What should be true after this phase — a testable condition]
 
 ### Phase 2: [Name, e.g. "Core Implementation"]
-- [ ] Step 2.1: [Concrete action]
-- [ ] Step 2.2: [Concrete action]
+- [ ] Step 2.1: Tests for [X]: [what they check] (~200 LOC)
+- [ ] Step 2.2: Implement [X] so the tests pass (~250 LOC)
+- [ ] Step 2.3: [Concrete action]. Tests first: [what they check] (~120 LOC)
   **Checkpoint:** [Testable condition]
 
 ### Phase 3: [Name, e.g. "Verification & Cleanup"]
-- [ ] Step 3.1: [Concrete action]
-- [ ] Step 3.2: [Concrete action]
+- [ ] Step 3.1: [Concrete action] (~[N] LOC)
+- [ ] Step 3.2: [Concrete action] (~[N] LOC)
   **Checkpoint:** [Testable condition]
 ```
 
 Good steps:
 
-- Change 1-2 files at most per step.
+- Keep each step under ~500 changed lines, tests included. Split bigger steps. A step may touch several files if it stays small.
+- Write tests first, then code. Big tests get their own step before the implementation step.
 - Keep the project working after each phase.
 - Include test and verification steps, not only implementation.
 - Make checkpoints concrete and testable ("tests pass", "server starts", "endpoint returns 200").
@@ -169,7 +175,9 @@ approach: "[Name of chosen/recommended approach]"
 
 ## Execute after approval
 
-Follow the task breakdown step by step. After each phase checkpoint:
+Follow the task breakdown step by step. In each step that changes behaviour: first write the tests, run them and see them fail. Then write the code and run the tests until they pass.
+
+After each phase checkpoint:
 
 - Briefly report what you did.
 - Confirm the checkpoint condition holds.
@@ -182,7 +190,8 @@ If you find something that contradicts the plan (unexpected complexity, a better
 Not every task needs a full plan.
 
 **Small** (bug fix, config change, typo):
-- Understanding + one approach + file list + approval gate.
+- Understanding + one approach + short step list + file list + approval gate.
+- Steps still give a LOC estimate and write tests first (e.g. "Add a failing test for the bug, then fix it, ~40 LOC").
 - Skip the options comparison and the risk table.
 - 1-2 minutes of planning.
 
