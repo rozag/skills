@@ -1,21 +1,16 @@
 # skills
 
-My agent skills. They follow the [Agent Skills](https://agentskills.io/specification) format.
+Agent skills in the [Agent Skills](https://agentskills.io/specification) format.
 
 ## Install
 
 ```sh
-npx skills add rozag/skills                       # pick skills interactively
-npx skills add rozag/skills --list                # list skills, install nothing
-npx skills add rozag/skills --skill am-no-fluff # install one skill
+npx skills add rozag/skills                     # pick skills and agents interactively
+npx skills add rozag/skills -g -a claude-code   # for Claude Code, in all your projects
 ```
 
-Add `-g` to install for your user, not the project.
+`-g` installs for your user instead of the current project. `-a` picks the agent, for example `claude-code`, `codex` or `cursor`.
 
 ## Skills
 
 - [am-no-fluff](skills/am-no-fluff/SKILL.md): rewrites any text to be shorter and simpler without losing information.
-
-## Add a skill
-
-Create `skills/<name>/SKILL.md`. The `name` in its frontmatter must match the folder name.
