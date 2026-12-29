@@ -5,11 +5,19 @@ Agent skills in the [Agent Skills](https://agentskills.io/specification) format.
 ## Layout
 
 - One skill per folder: `skills/<name>/SKILL.md`. The CLI finds skills there.
+- Every skill name starts with `am-` (Alexey Mileev), so it doesn't clash with other installed skills.
+- Skills are isolated. A skill never loads, calls or needs another skill. Copy the content in instead.
 - Frontmatter needs `name` and `description`.
   - `name`: lowercase letters, digits and hyphens. It must match the folder name.
   - `description`: at most 1024 characters. Say what the skill does and when to use it. Agents see only this when they decide to load the skill.
 - Keep `SKILL.md` under 500 lines. Put long material in `references/` and say when to read it.
 - List each skill in `README.md`.
+
+## Vendoring a skill
+
+- Copy the upstream skill into `skills/am-<name>/` and flatten its dependencies into it.
+- Shorten it with `am-no-fluff`. Behavior must stay the same.
+- Put the upstream `LICENSE` into the skill folder as `LICENSE`, so the copyright notice travels with every install. Add a line at the end of `SKILL.md` that names the source repo.
 
 ## Testing a skill
 
