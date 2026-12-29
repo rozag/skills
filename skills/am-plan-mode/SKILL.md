@@ -206,5 +206,3 @@ Not every task needs a full plan.
 - **Optimistic risks**: if a migration can lose data, say so plainly. Don't bury risks.
 - **Planning in circles**: once the user approves, execute. Re-plan only if something changes.
 - **Hidden assumptions**: state your assumptions explicitly. The most dangerous ones are those nobody stated.
-
-Based on plan-mode from https://github.com/espennilsen/pi/tree/main/skills/plan-mode (MIT).
