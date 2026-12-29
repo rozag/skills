@@ -24,7 +24,7 @@ If none is true, say so. Offer a short note instead, or to start coding.
 ## Process
 
 1. **Find facts yourself.** Read the code, docs, existing designs and issues. Use sub-agents for wide searches. Never ask the user for a fact you can look up.
-2. **Create the file early.** It is a Markdown file. Put it where the project keeps design docs or docs. If there is no such place, ask once and suggest a path like `docs/design/<name>.md`. Write the skeleton (template below) with what you already know. Mark gaps as `TODO: <what is missing>`. Tell the user the path.
+2. **Create the file early.** It is a Markdown file. Put it where your instructions say docs go, for example a project's `doc/` folder in an agent home. Else, where the project keeps design docs or docs. If there is no such place, ask once and suggest `doc/<name>.md`. Write the skeleton (template below) with what you already know. Mark gaps as `TODO: <what is missing>`. Tell the user the path.
 3. **Interview in rounds.** The decisions are the user's. List the open decisions as a tree: each decision unblocks others. Each round, ask every decision whose prerequisites are settled. Give your recommended answer for each. Wait for answers.
 4. **Fill sections after each round.** Write the parts the answers settle. If an answer changes an earlier section, update that section now. The doc must never contradict itself.
 5. **Repeat** until no decision is open, or the user says to stop. Decisions still open go to "Open issues".
