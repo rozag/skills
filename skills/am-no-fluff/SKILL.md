@@ -1,5 +1,5 @@
 ---
-name: no-fluff
+name: am-no-fluff
 description: Rewrites any text to be shorter and simpler without losing information. Plain words, short sentences, direct tone. Use when the user asks to shorten, simplify, compress, tighten, clean up or "make readable" a text, doc, README, PR description, prompt, skill or agent instructions, or says a text is too long, too wordy or overcomplicated.
 ---
 
