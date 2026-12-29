@@ -1,12 +1,6 @@
 ---
 name: am-pr
 description: "Use when writing a PR body."
-metadata:
-  credits:
-    skill: show-me
-    author: Dex Horthy
-    organisation: Humanlayer
-    url: "https://github.com/humanlayer/skills/blob/main/plugins/show-me/skills/show-me/SKILL.md"
 ---
 
 Write the PR body with this template:
@@ -167,5 +161,3 @@ Concrete proof that the change works. Show before and after.
 **Door:** one-way or two-way. You can walk back through a two-way door, not through a one-way door. A PR that is cheap to roll back is lower risk. Destructive actions and hard-to-reverse decisions are one-way doors.
 
 **Blast radius:** the possible impact or scope of the PR's changes. Consider all possibilities, for example layout shift, breakage for consumers, mobile responsiveness.
-
-Based on `pr` from https://github.com/mattpocock/skills (MIT). The Summary section is from `show-me` in https://github.com/humanlayer/skills (MIT).
