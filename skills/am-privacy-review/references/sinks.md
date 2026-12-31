@@ -1,6 +1,6 @@
 # Sinks and their controls
 
-Common sinks by ecosystem. For each: how personal data leaks, which setting or API is the control, and what to grep. Read the section for a library the change uses.
+Common sinks by ecosystem. For each: how personal data leaks, which setting or API is the control, what to grep. Read the section for each library the change uses.
 
 SDK defaults change between versions. A default counts as a control only with the lockfile line that pins the version, and only after you check it in the installed source or shipped docs. From memory → PLAUSIBLE.
 
@@ -106,7 +106,7 @@ SDK defaults change between versions. A default counts as a control only with th
 
 ### Session replay: LogRocket, FullStory, Hotjar, Microsoft Clarity
 
-- **Leaks:** recordings of the screen: input values, page text, and (LogRocket) network request and response bodies. `identify` with name and email. A replay of an account page shows every personal field on it to everyone with dashboard access.
+- **Leaks:** screen recordings: input values, page text, and (LogRocket) network request and response bodies. `identify` with name and email. A replay of an account page shows every personal field on it to everyone with dashboard access.
 - **Control:** LogRocket `dom.inputSanitizer`, `dom.textSanitizer`, `network.requestSanitizer` and `responseSanitizer`, `data-private` attribute; FullStory `fs-exclude` and `fs-mask` classes (private-by-default mode is a dashboard setting); Hotjar `data-hj-suppress`; Clarity `data-clarity-mask`. Check that new pages and fields with personal data carry the attribute.
 - **Grep:** `LogRocket\.\(init\|identify\)\|inputSanitizer\|requestSanitizer\|data-private\|FS(\|FS\.identify\|fs-exclude\|fs-mask\|hotjar\|data-hj-suppress\|clarity\|data-clarity-mask`
 
