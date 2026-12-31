@@ -100,7 +100,7 @@ Covers credentials of anyone: users' passwords, session ids, tokens, API keys, O
 
 **Ruled out when:**
 - The hash or random value has no security role: checksums, cache keys, ETags, sampling, UI shuffles, test data.
-- `verify=False` is in a test, or in an operator tool that talks only to a host the operator names (still a Medium if it ships in a service).
+- `verify=False` is in a test, or in an operator tool that talks only to a host the operator names.
 
 **CWE:** weak algorithm CWE-327; weak PRNG CWE-338; predictable IV CWE-329; certificate validation CWE-295; timing compare CWE-208; missing integrity check CWE-353.
 **Level:** TLS checks off in a service, guessable tokens → Blocker. Weak primitive with a real but narrow gain → Medium or Optional.
@@ -157,7 +157,7 @@ Covers credentials of anyone: users' passwords, session ids, tokens, API keys, O
 - XSS: attacker text reaches HTML without encoding: `dangerouslySetInnerHTML`, `v-html`, `innerHTML`, `document.write`, `|safe`, `mark_safe`, `{% autoescape off %}`, `Markup()`, `html/template` bypass types, attacker URLs in `href` or `src` with `javascript:`. Stored (seen by other users) is worse than reflected.
 - CSRF: a state-changing route accepts cookie auth and lacks the CSRF token or `SameSite` protection its siblings have; or a `GET` route changes state.
 - CORS: the server reflects any `Origin` (or `*` with credentials, or `null`) **and** sends `Access-Control-Allow-Credentials: true` on routes that return private data.
-- Open redirect: a redirect target from input with no allowlist, and it carries a token or a login flow.
+- Open redirect: a redirect target from input with no allowlist, and it carries a token or sits in a login flow. Alone, with no token or login flow, it is not a finding.
 
 **Ruled out when:**
 - Auto-escaped output (React `{x}`, Vue `{{ x }}`, Django and Jinja with autoescape on), or a sanitizer you read (DOMPurify, bleach) on that value.
@@ -165,7 +165,7 @@ Covers credentials of anyone: users' passwords, session ids, tokens, API keys, O
 - CORS `*` on public, non-credentialed data.
 
 **CWE:** XSS CWE-79; CSRF CWE-352; permissive CORS CWE-942; open redirect CWE-601.
-**Level:** stored XSS on shared pages, CORS with credentials on private data → Blocker. Reflected XSS, CSRF on a minor action → Medium. Open redirect alone → Optional.
+**Level:** stored XSS on shared pages, CORS with credentials on private data → Blocker. Reflected XSS, CSRF on a minor action → Medium. Open redirect with a token or in a login flow → Medium.
 
 ## Insecure defaults and fail-open
 
@@ -200,7 +200,7 @@ Read the default, not the flag's name.
 - The resource is meant to be public (a static site bucket) and holds only public data.
 
 **CWE:** CI script injection CWE-78 or CWE-94; untrusted code in a trusted context CWE-829; excess privilege CWE-250; permissive IAM or ACL CWE-732; secret in image CWE-798.
-**Level:** fork PR gets secrets or a write token → Blocker. Wider-than-needed permissions with no untrusted trigger → Optional.
+**Level:** fork PR gets secrets or a write token → Blocker. Wider-than-needed permissions with no untrusted trigger → not a finding (hardening with no crossed boundary).
 
 ## One-request DoS
 
@@ -209,6 +209,7 @@ Only one request (or one file, one message) that crashes or hangs a shared servi
 **Real when:**
 - A regex with nested or overlapping quantifiers (`(a+)+`, `(\w+\s?)*$`, `(.*,)*`) runs on attacker text in a backtracking engine (Python `re`, JS, Java, PCRE). Test it: a 30-character crafted string in a five-line script.
 - A parser has no limit on size, depth or count, and one input blows up memory or CPU: XML entity expansion, deeply nested JSON on a recursive parser, decompression with no output limit (zip or gzip bomb), image decoders with no pixel limit.
+- The blow-up happens after parsing, when code walks or stringifies the parsed result. YAML anchors and aliases or XML entities can expand a small document into a huge object graph on `str()`, `json.dumps`, a recursive walk or a re-serialisation.
 - Attacker input sets a loop bound, an allocation size or a recursion depth with no cap.
 - One malformed input raises an exception that kills the worker or process, not just the request.
 

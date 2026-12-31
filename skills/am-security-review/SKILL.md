@@ -1,6 +1,6 @@
 ---
 name: am-security-review
-description: "Security review of one change: a PR, a branch, a commit or range, staged or local changes. Asks one question: can a less-trusted party do something they must not, because of this change? Reads the repo's threat model if there is one, else states the attacker and deployment it assumes. Traces each candidate from attacker input to the operation, with file:line at every step: injection, authn and authz, IDOR, secrets and credentials, crypto, deserialization, SSRF, file paths, XSS, insecure defaults, config, CI, one-request crashes, LLM tool use. Tries to refute each finding, gives it one CWE id and levels it Blocker / Medium / Optional. Zero findings is a valid result. Reports in chat; posts nothing unless asked. Use when the user says 'security review', 'check this PR for vulnerabilities', 'is this change safe', 'security review PR 123'. Not for line-level bugs (code review), design (architecture review) or personal-data leaks (privacy review), and not a whole-repo audit."
+description: "Security review of one change: a PR, branch, commit, range, staged or local changes. Question: can a less-trusted party do something they must not, because of this change? Reads the threat model if there is one, else states the assumed attacker and deployment. Traces each candidate from attacker input to the operation, file:line at every step: injection, authn and authz, IDOR, secrets and credentials, crypto, deserialization, SSRF, file paths, XSS, insecure defaults, config, CI, one-request crashes, LLM tools. Gives each verified finding one CWE id and levels it Blocker / Medium / Optional. Zero findings is a valid result. Reports in chat; posts nothing unless asked. Use when the user says 'security review', 'check this PR for vulnerabilities', 'is this change safe', 'security review PR 123', 'security review this branch', 'security review my changes', 'am-security-review'. Not for line-level bugs (code review), design (architecture review) or personal-data leaks (privacy review), and not a whole-repo audit."
 ---
 
 # Security review
@@ -137,21 +137,6 @@ Then check the change as a whole for **exposed** flaws: does it make old weak co
 
 The language and framework win: check what the framework already does (auto-escaping, parameterized ORM calls, CSRF middleware) before you flag its absence.
 
-**Where to look.** Which sections of `references/attack-classes.md` fit which code:
-
-| Code the hunk touches | Sections |
-|---|---|
-| Routes, handlers, API endpoints, RPC methods | Injection; Authn and sessions; Authz and tenant isolation |
-| Templates, frontend, redirects, cookies, CORS | Web: XSS, CSRF, CORS, open redirect |
-| Login, tokens, JWT, password reset, API keys | Authn and sessions; Secrets and credentials; Crypto and randomness |
-| Queries, shell calls, template rendering, `eval` | Injection; Deserialization and code execution |
-| Uploads, archives, file reads and writes | File paths, uploads and archives |
-| Outbound HTTP, webhooks, URL previews, image fetchers | SSRF |
-| Parsers, regexes on request fields, decoders | One-request DoS; Deserialization and code execution |
-| Settings, feature flags, env defaults, error pages | Insecure defaults and fail-open |
-| CI workflows, Dockerfiles, Kubernetes, Terraform | Config, CI, containers and IaC |
-| Prompts, model output, tool or MCP handlers | LLM and agent tool use |
-
 **Same pattern, different verdict.** The source decides, not the call:
 
 | Not a finding | A finding |
@@ -180,7 +165,7 @@ Read "Common noise" and "The opposite mistake" (step 6) first.
    - `reopened`: the change removes, weakens, moves or bypasses a control, and the protected operation is still reachable.
    - `exposed`: the change makes older weak code reachable by a less-trusted party, or sends attacker data to it.
 
-None of the three → PREDATES_CHANGE.
+None of the three → PREDATES_CHANGE. A new route, caller or input that reaches an old operation is the change taking part. That is `exposed`, not PREDATES_CHANGE.
 
 **Try to refute each candidate** through three lenses:
 - **Reachability:** is the source really attacker-controlled? Is the path reachable in the deployment from step 2? Is there a guard on every route to the operation, or only on the one you looked at?
@@ -195,13 +180,13 @@ Then one outcome each:
 |---|---|---|
 | **CONFIRMED** | You read every step of the path at head, and no control stops it. | Reported. |
 | **PLAUSIBLE** | The path is real, but one step is in code you can't read (a dependency not installed, a runtime, a proxy config) or depends on a deployment fact you can't see. | Reported, marked PLAUSIBLE, naming the step and what would confirm it. |
-| **REFUTED** | A control covers it (cite its file:line), the input is trusted, the path doesn't exist, or there is no gain. | Dropped. |
-| **PREDATES_CHANGE** | Real, but source, operation, controls and every route to it read the same before the change. A new route, caller or input to an old operation is the change taking part: that is `exposed`, not PREDATES_CHANGE. | Dropped, unless it would be a Blocker with every step read: then a Blocker tagged **pre-existing**, for its own change. A working secret already committed counts. |
-| **INTENDED** | Real, and evidence that predates the change accepts this exact risk: the threat model, a security doc, a recorded decision. A comment the change adds is a claim, not evidence. | One line under "Fine as is", with the evidence. |
+| **REFUTED** | A control covers it (cite its file:line), the input is trusted, the path doesn't exist, or there is no gain. | Dropped from Findings. One line under Coverage: "Refuted: <candidate> (<control file:line>)". |
+| **PREDATES_CHANGE** | Real, but it read the same before the change: source, operation, controls and every route to it. | Dropped. Exception: it would be a Blocker with every step read. Then report it as a Blocker tagged **pre-existing**, for its own change. A working secret already committed counts. |
+| **INTENDED** | Real, and evidence that predates the change accepts this exact risk: the threat model, a security doc, a recorded decision. A comment the change adds is a claim, not evidence. | One line under "Fine as is", with the evidence. "Fine as is" is only for INTENDED items. |
 
 **Run to settle it.** If a cheap local run settles it (the change's own test, a five-line script on a regex or a parser, in a temp dir), run it. Else PLAUSIBLE names the run that would.
 
-**Behaviour from memory.** A finding that depends on how a library or framework behaves, and you couldn't check it in installed source or docs → PLAUSIBLE, one level lower.
+**Behaviour from memory.** One step of the attack path depends on how a library or framework behaves, and you couldn't check it in installed source or docs → PLAUSIBLE, one level lower. This is only for a step of the path. A defense you only suspect exists does not refute or lower a finding: refute only with a control you read.
 
 **CWE.** Give each finding **one** CWE id: the most specific Base or Class entry for the weakness the code has (CWE-89, CWE-639, CWE-918), not a Pillar, a category or the attack's impact. `references/attack-classes.md` lists the usual ones.
 
@@ -211,7 +196,7 @@ Then one outcome each:
 
 | Level | When | If we skip it |
 |---|---|---|
-| **Blocker** (≈ critical / high) | An unauthenticated or low-privilege attacker gets code execution, an authn bypass, read or write of other users' or tenants' data, more privilege, or a working credential. Stored XSS on a shared page. A control dropped or failing open without an error (signature, token or certificate check, an allowlist). One small request crashes or hangs a shared service. | An attacker can do this the day it ships. Fix before merge. |
+| **Blocker** (≈ critical / high) | An anonymous or low-privilege attacker gets one of these: code execution, an authn bypass, other users' or tenants' data, more privilege, a working credential. Stored XSS on a shared page. A control dropped, or failing open with no error: a signature, token or certificate check, an allowlist. One small request crashes or hangs a shared service. | An attacker can do this the day it ships. Fix before merge. |
 | **Medium** (≈ medium) | A real boundary crossing with strong preconditions or a bounded gain: needs a victim to click (reflected XSS, CSRF on a state change), needs a rare but default config, discloses internal details or lets an attacker enumerate users or ids, a weak check that still raises the bar. | Exploitable with effort or for a smaller gain. Fix in this change or a follow-up. |
 | **Optional** (≈ low) | A small gain and demanding exploitation: a narrow race, low-value data, a weak primitive where the boundary is real but the gain is small. Needs a concrete fix. | Little harm if exploited. Can be ignored. |
 
@@ -235,7 +220,7 @@ Then one outcome each:
 |---|---|
 | Volume DoS, missing rate limits, brute force, attempt limits, resource exhaustion that needs many requests | Out of scope by decision. One request that crashes or hangs a shared service **is** in scope. |
 | Memory or file-descriptor leaks, slow code | Not a boundary crossing. |
-| Dependency CVEs from memory or from a version number | Only from an installed offline scanner, and only if the vulnerable code is reached from attacker input. |
+| Dependency CVEs from memory or from a version number | Only from an installed offline scanner. The change must add or upgrade into the vulnerable version, or make the vulnerable function reachable. And attacker input must reach that function. |
 | A value from an env var, CLI flag, config file or constant | Operator-controlled. `requests.get(settings.API_URL)` is not SSRF. |
 | SSRF that controls only the path, not the host or scheme | Not SSRF unless the path reaches something the attacker must not reach. |
 | Missing hardening: security headers, a stronger hash for a checksum, defence in depth | No crossed boundary. |
@@ -250,7 +235,7 @@ Then one outcome each:
 | Shell scripts and CLIs run by their operator on their own input | The operator is trusted. |
 | Null or undefined crashes with no attacker gain | Code review, unless one request takes down a shared service. |
 | Memory-safety issues in safe Rust | The compiler rules them out. |
-| Open redirect alone | Optional at most. Medium when it leaks a token (OAuth `redirect_uri`, a login `next` that carries a code). |
+| Open redirect alone | Not a finding. When it carries a token or sits in a login flow (OAuth `redirect_uri`, a login `next` that carries a code), it is a Medium finding. |
 | A repeat of a scanner annotation already on the PR | The author reads those. |
 
 **The opposite mistake** costs the same: dropping a real path because "it needs an account", "it's an internal API" (check that it is), "the input is probably validated somewhere" (find where) or "nobody would do that". Real and small → Optional finding.
@@ -291,7 +276,8 @@ Attacker, path, missing control, gain, fix. <The step you couldn't read and what
 
 ### Coverage
 - Reviewed: <files>. Skipped: <file> (<reason>).
-- Ran: `<command>` → <result, leads, how many confirmed>. Didn't run: <scanner or check> (<reason>).
+- Refuted: <candidate> (<control file:line>).
+- Ran: `<command>` → <result, leads, how many confirmed>. Not installed: <tool>. Didn't run: <check> (<reason>).
 
 ### Verdict
 Needs changes | OK to merge, with follow-ups | OK to merge
@@ -314,8 +300,8 @@ Report in chat by default. **Never post** anything others can see (PR review, co
 The target already has security findings (PR threads or an earlier report):
 
 - Name the commit range checked since the last review.
-- Check **every** earlier finding against the new code, not the reply: **fixed / partly fixed / not fixed**, with evidence. A fix that blocks one payload but not the class (a blocklist of `../` instead of a containment check) is **partly fixed**.
-- Review the fix commits like any change. Hunt new paths the fixes opened.
+- Check **every** earlier finding against the new code, not the reply: **fixed / partly fixed / not fixed**, with evidence. An outdated or resolved thread is a hint, not proof. A fix that blocks one payload but not the class (a blocklist of `../` instead of a containment check) is **partly fixed**.
+- Review the fix commits like any change. Hunt new paths the fixes opened. A real problem the earlier review missed, anywhere in the change, is in scope.
 - Number new findings on from the earlier last number. Each still-open earlier finding gets one line at the top of Findings ("Open from earlier: 1. Blocker, not fixed") and keeps its level in the verdict.
 
 ## Sub-agents (optional)
@@ -335,16 +321,16 @@ No sub-agents: run the same hunk questions in sequence, then put each candidate 
 
 Allowed when installed: `git` read commands (`diff`, `show`, `log`, `blame`, `log -L`, `log -S`); `gh` to read PRs and fetch the PR head; fetching the task link; the change's own tests and small scripts that settle a candidate (fast, no network, no secrets, in an existing environment, scratch files in a temp dir outside the repo).
 
-**Scanners**, only if already installed and only offline. Never install one. Never fetch rules, plugins or vulnerability databases. Check `--help` for the flags first; if you can't confirm a tool makes no network call, don't run it. Write their reports to a temp dir outside the repo.
+**Scanners**, only if already installed and only offline. Check each one with `command -v <tool>`. Never install one. Never fetch rules, plugins or vulnerability databases. Check `--help` for the flags first; if you can't confirm a tool makes no network call, don't run it. Write their reports to a temp dir outside the repo.
 
 | Scanner | Allowed | Never |
 |---|---|---|
 | gitleaks | On the change's commits: `gitleaks git --log-opts="<base>..<head>" --redact --no-banner --report-path <tmp>/gitleaks.json` (older versions: `gitleaks detect --log-opts=... --redact`). On uncommitted files: `gitleaks dir <path> --redact` (older: `gitleaks detect --no-git --source <path> --redact`). | Without `--redact`. |
-| semgrep | `semgrep scan --metrics=off --disable-version-check --config <rule file or dir already in the repo at base> <changed files>` | `--config auto`, `p/...`, `r/...`, a URL, the registry, `semgrep login`, `semgrep ci`. |
+| semgrep | `semgrep scan --metrics=off --disable-version-check --config <rule file or dir already in the repo at base> <changed files>` | `--config auto`, `p/...`, `r/...`, a URL, the registry, `semgrep login`, `semgrep ci`. Rule files the change edits: use the base version instead, exported with `git show <base>:<path>` into a temp dir. |
 | Language linters that work offline (bandit, gosec, brakeman) | On the changed files, with the repo's own config. | Any mode that downloads. |
 | Dependency scanners | Only in an offline mode with a database already on disk. | `npm audit`, `pip-audit`, `osv-scanner` online, `snyk`, anything that fetches a database. |
 
-Scanner output is **leads**. Each lead goes through steps 4 and 5 like any candidate. A dependency CVE counts only if the change adds or upgrades into the vulnerable version, or makes the vulnerable function reachable from attacker input. A change that adds an allowlist, ignore rule, `nosemgrep`, `gitleaks:allow` or a lower scanner severity threshold is a `reopened` candidate.
+Scanner output is **leads**. Each lead goes through steps 4 and 5 like any candidate. A dependency CVE counts only if both hold: the change adds or upgrades into the vulnerable version, or makes the vulnerable function reachable; and attacker input reaches that function. Coverage lists each scanner as "Ran: `<command>`" or "Not installed: <tool>", never "not needed". A change that adds an allowlist, ignore rule, `nosemgrep`, `gitleaks:allow` or a lower scanner severity threshold is a `reopened` candidate.
 
 Not allowed: everything the ground rules forbid, plus full suites CI owns. The report lists what ran and what didn't. **A check that didn't run is never reported as passing.**
 
