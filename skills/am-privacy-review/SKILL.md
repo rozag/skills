@@ -91,6 +91,7 @@ Know **who runs this code, on whose data**. A production service handling strang
 - **Derived data stays personal.** A full name built from parts, an unsalted hash of an email or phone (reversible by lookup, and vendors match on it), a truncated value that still identifies one person, a geohash at street level.
 - **An object carries all its fields.** Passing `user`, `request`, `order` or `profile` to a sink sends every field it serializes to. Read its `__repr__`, `toString`, `toJSON`, `String()`, `LogValue()` or serializer.
 - **Free text is personal by default.** Users type names, addresses and health details into any text box.
+- **Decide the class once. Don't hedge.** Data is sensitive only when it states or directly reveals the sensitive fact: a diagnosis, visit notes, a prescription, use of a condition-specific service. Being a user of a general app (a clinic booking app, a bank's newsletter) makes the data personal, not sensitive. Unsure → pick personal, and say so in one line under Human callouts, not in each finding.
 
 ### 4. Review by sink family
 
@@ -194,10 +195,10 @@ Then one outcome each:
 
 | Sink | CWE |
 |---|---|
-| Other users, the public or a wrong recipient read it (responses, pages, emails, shared caches) | CWE-359 |
 | An error message or error response | CWE-209 |
-| A log file or log stream | CWE-532 |
 | A URL query string or redirect target | CWE-598 |
+| A log file or log stream | CWE-532 |
+| Other users, the public or a wrong recipient read it (responses, pages, emails, shared caches) | CWE-359 |
 | A vendor or third party: an error tracker, analytics, session replay, an LLM or other API, telemetry, a feature-flag service, a webhook | CWE-201 |
 | The same reader gets more fields than it needs (a whole object for a few fields) | CWE-212 |
 | Debug output that ships (debug pages, debug prints left on) | CWE-215 |
