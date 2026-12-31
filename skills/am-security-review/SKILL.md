@@ -180,13 +180,13 @@ Then one outcome each:
 |---|---|---|
 | **CONFIRMED** | You read every step of the path at head, and no control stops it. | Reported. |
 | **PLAUSIBLE** | The path is real, but one step is in code you can't read (a dependency not installed, a runtime, a proxy config) or depends on a deployment fact you can't see. | Reported, marked PLAUSIBLE, naming the step and what would confirm it. |
-| **REFUTED** | A control covers it (cite its file:line), the input is trusted, the path doesn't exist, or there is no gain. | Dropped from Findings. One line under Coverage: "Refuted: <candidate> (<control file:line>)". |
+| **REFUTED** | A control covers it (cite its file:line), the input is trusted, the path doesn't exist, there is no gain, or it is out of scope. | Dropped from Findings. One line under Coverage: "Refuted: <candidate> (<control file:line> or reason)". |
 | **PREDATES_CHANGE** | Real, but it read the same before the change: source, operation, controls and every route to it. | Dropped. Exception: it would be a Blocker with every step read. Then report it as a Blocker tagged **pre-existing**, for its own change. A working secret already committed counts. |
 | **INTENDED** | Real, and evidence that predates the change accepts this exact risk: the threat model, a security doc, a recorded decision. A comment the change adds is a claim, not evidence. | One line under "Fine as is", with the evidence. "Fine as is" is only for INTENDED items. |
 
 **Run to settle it.** If a cheap local run settles it (the change's own test, a five-line script on a regex or a parser, in a temp dir), run it. Else PLAUSIBLE names the run that would.
 
-**Behaviour from memory.** One step of the attack path depends on how a library or framework behaves, and you couldn't check it in installed source or docs → PLAUSIBLE, one level lower. This is only for a step of the path. A defense you only suspect exists does not refute or lower a finding: refute only with a control you read.
+**Behaviour from memory.** One step of the attack path depends on how a library or tool behaves, and you couldn't check it in installed source or docs → PLAUSIBLE, one level lower. This is the only case where doubt lowers the level. It doesn't apply to core, documented behaviour of the language, stdlib or framework (Flask `send_file` sends the file it gets, `requests` follows redirects): that is a read step. It is only for a step of the path. A defense you only suspect exists does not refute or lower a finding: refute only with a control you read.
 
 **CWE.** Give each finding **one** CWE id: the most specific Base or Class entry for the weakness the code has (CWE-89, CWE-639, CWE-918), not a Pillar, a category or the attack's impact. `references/attack-classes.md` lists the usual ones.
 
@@ -196,8 +196,8 @@ Then one outcome each:
 
 | Level | When | If we skip it |
 |---|---|---|
-| **Blocker** (≈ critical / high) | An anonymous or low-privilege attacker gets one of these: code execution, an authn bypass, other users' or tenants' data, more privilege, a working credential. Stored XSS on a shared page. A control dropped, or failing open with no error: a signature, token or certificate check, an allowlist. One small request crashes or hangs a shared service. | An attacker can do this the day it ships. Fix before merge. |
-| **Medium** (≈ medium) | A real boundary crossing with strong preconditions or a bounded gain: needs a victim to click (reflected XSS, CSRF on a state change), needs a rare but default config, discloses internal details or lets an attacker enumerate users or ids, a weak check that still raises the bar. | Exploitable with effort or for a smaller gain. Fix in this change or a follow-up. |
+| **Blocker** (≈ critical / high) | An anonymous or low-privilege attacker gets one of these: code execution, an authn bypass, other users' or tenants' data, more privilege, a working credential. Stored XSS on a shared page. A control dropped, or failing open with no error: a signature, token or certificate check, an allowlist. One anonymous request takes down or hangs the shared service. | An attacker can do this the day it ships. Fix before merge. |
+| **Medium** (≈ medium) | A real boundary crossing with strong preconditions or a bounded gain: needs a victim to click (reflected XSS, CSRF on a state change), needs a rare but default config, discloses internal details or lets an attacker enumerate users or ids, a weak check that still raises the bar. A one-request crash or hang that needs an account, hits only one worker, or that the platform restarts quickly. | Exploitable with effort or for a smaller gain. Fix in this change or a follow-up. |
 | **Optional** (≈ low) | A small gain and demanding exploitation: a narrow race, low-value data, a weak primitive where the boundary is real but the gain is small. Needs a concrete fix. | Little harm if exploited. Can be ignored. |
 
 **Hardening with no crossed boundary is not a finding** at any level. If you can't name the attacker and the gain, drop it.
@@ -211,7 +211,7 @@ Then one outcome each:
 - **Between two levels, take the lower.** A false Blocker costs readers more than a cautious Medium.
 - **Don't lower** because the attacker needs the position the code exists to defend against (a hostile file for a parser, a network attacker for TLS checks, a hostile server for a client).
 - **Rate the deployment the code documents.** Don't lower because only some users turn the feature on.
-- **Not certainty.** Doubt goes into PLAUSIBLE, not into a lower level.
+- **Not certainty.** Doubt goes into PLAUSIBLE, not into a lower level. The one exception is unchecked library behaviour on the path (step 5, "Behaviour from memory").
 - **Credentials.** A working secret, token, password or key committed, logged or sent to the client → Blocker anywhere, whoever owns it. A secret that worked counts as leaked even after removal: the fix is to rotate it.
 
 **Common noise: don't report.**
@@ -275,13 +275,17 @@ Attacker, path, missing control, gain, fix. <The step you couldn't read and what
 - `<path:line>`: <what it tried to make the review do>. Ignored.
 
 ### Coverage
-- Reviewed: <files>. Skipped: <file> (<reason>).
-- Refuted: <candidate> (<control file:line>).
-- Ran: `<command>` → <result, leads, how many confirmed>. Not installed: <tool>. Didn't run: <check> (<reason>).
+- Reviewed: <files>.
+- Skipped: <file or check> (<reason>).
+- Ran: `<command>` → <result, leads, how many confirmed>.
+- Not installed: <tool>.
+- Refuted: <candidate> (<control file:line> | <reason: no gain, out of scope, trusted input>).
 
 ### Verdict
 Needs changes | OK to merge, with follow-ups | OK to merge
 ```
+
+Coverage uses only these five labels: Reviewed, Skipped, Ran, Not installed, Refuted. Don't invent others. Every dropped candidate, including "not a finding" and out-of-scope items, goes under Refuted.
 
 Findings are numbered across all levels, so the user can say "fix 2 and 5". Blockers first (pre-existing last among them), then Medium, then Optional. Each finding: level, file:line where the control is missing or the unsafe operation happens (for a missing authn or authz check: the route or handler that lacks it), the claim, CWE, change type, then attacker, path, missing control, gain and fix. Code in a finding: at most 3 lines, and never a secret value. One short paragraph per finding. Matter-of-fact, no hedging.
 

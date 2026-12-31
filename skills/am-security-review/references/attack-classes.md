@@ -219,7 +219,7 @@ Only one request (or one file, one message) that crashes or hangs a shared servi
 - The crash ends only that request and the server recovers.
 
 **CWE:** ReDoS CWE-1333; entity expansion CWE-776; decompression bomb CWE-409; uncontrolled recursion CWE-674; allocation without limits CWE-770.
-**Level:** an anonymous request hangs or crashes a shared service → Blocker. Needs an account and hits only the caller's own worker → Medium.
+**Level:** Blocker only when an anonymous (any-visitor) request takes down or hangs the shared service. Medium when it needs an account, hits only one worker, or the platform restarts it quickly.
 
 ## LLM and agent tool use
 
