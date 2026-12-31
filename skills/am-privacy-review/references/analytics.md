@@ -1,0 +1,6 @@
+# Analytics
+
+- **Segment, RudderStack:** `identify` traits, `track` properties, `page()` (full URL with query, referrer, title). Control: pick fields; strip query strings before `page()`; `addSourceMiddleware`. Grep `analytics\.\(identify\|track\|page\|group\|alias\)\|addSourceMiddleware\|rudderanalytics`.
+- **PostHog:** `identify`, `people.set` / `setPersonProperties`, `capture` properties; autocapture records element text and `$current_url`; session recording. Control: `mask_all_text`, `mask_all_element_attributes`, `property_denylist`, `sanitize_properties`, `session_recording.maskAllInputs`, `ph-no-capture`, `autocapture: false`.
+- **Mixpanel, Amplitude:** `identify` plus `people.set` / `Identify().set`; event properties; autocaptured URLs; IP geolocation. Control: pick fields; Mixpanel `ip: false`; Amplitude `trackingOptions` (`ipAddress` off) and autocapture options. Check pinned defaults.
+- **Google Analytics (gtag, GA4, Tag Manager):** page views send `page_location`, referrer and title to Google; `dataLayer.push` with personal fields; `user_id` set to an email. Control: override `page_location` without personal data; push only ids. Containers managed outside the repo are not visible. Grep `gtag(\|dataLayer\.push\|page_location\|user_id\|googletagmanager`.
