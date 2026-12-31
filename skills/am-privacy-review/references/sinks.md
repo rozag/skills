@@ -48,8 +48,8 @@ SDK defaults change between versions. A default counts as a control only with th
 
 ### Sentry
 
-- **Leaks:** `setUser({ email, ip_address, username })`, `setContext`, `setExtra`, `setTag`, breadcrumbs (console, fetch and XHR breadcrumbs record messages and URLs), `captureException` on an error whose message holds the value. With default PII sending on, the SDK adds the IP address, cookies, the user from the framework integration and request headers. The Python SDK can attach local variables of each stack frame (`include_local_variables`) and request bodies (`max_request_body_size`).
-- **Control:** `sendDefaultPii` (JS) or `send_default_pii` (Python) off; `beforeSend` / `before_send` and `beforeBreadcrumb` / `before_breadcrumb` hooks that drop fields; the Python `event_scrubber` with a denylist (the default list targets credential-like keys, not most personal fields); `include_local_variables=False`; Session Replay `maskAllText`, `maskAllInputs`, `blockAllMedia`. Server-side data scrubbing lives in the project settings and is not visible in code.
+- **Leaks:** `setUser({ email, ip_address, username })`, `setContext`, `setExtra`, `setTag`, breadcrumbs (console, fetch and XHR breadcrumbs record messages and URLs), `captureException` on an error whose message holds the value. With default PII sending on, the SDK adds the IP address, cookies, the user from the framework integration and request headers. **The Python SDK does two things even with `send_default_pii` off:** it attaches the local variables of each stack frame (`include_local_variables` is on by default), and it attaches request bodies from framework integrations (size set by `max_request_body_size`). So a personal field in a local variable or a form body reaches Sentry on any captured exception, unless a scrubber drops it.
+- **Control:** `sendDefaultPii` (JS) or `send_default_pii` (Python) off; `beforeSend` / `before_send` and `beforeBreadcrumb` / `before_breadcrumb` hooks that drop fields; the Python `event_scrubber` with a denylist (the default list targets credential-like keys, not most personal fields); `include_local_variables=False`; `max_request_body_size="never"`; Session Replay `maskAllText`, `maskAllInputs`, `blockAllMedia`. Server-side data scrubbing lives in the project settings and is not visible in code.
 - **Grep:** `Sentry\.init\|sentry_sdk\.init\|sendDefaultPii\|send_default_pii\|beforeSend\|before_send\|setUser\|set_user\|setContext\|setExtra\|include_local_variables\|event_scrubber\|replayIntegration`
 
 ### Bugsnag, Rollbar, Honeybadger, New Relic errors
@@ -100,7 +100,7 @@ SDK defaults change between versions. A default counts as a control only with th
 
 ### Google Analytics (gtag, GA4, Tag Manager)
 
-- **Leaks:** page views send the full page URL (`page_location`), the referrer and the title, so a query string with an email or a name in the title goes to Google. `dataLayer.push` with personal fields; `user_id` set to an email. Google's own terms forbid sending personal data that identifies a person.
+- **Leaks:** page views send the full page URL (`page_location`), the referrer and the title, so a query string with an email or a name in the title goes to Google. `dataLayer.push` with personal fields; `user_id` set to an email.
 - **Control:** strip personal data from URLs before the page view (`page_location` override); push only ids; tags in a container managed outside the repo are not visible.
 - **Grep:** `gtag(\|dataLayer\.push\|page_location\|user_id\|googletagmanager`
 
@@ -109,6 +109,22 @@ SDK defaults change between versions. A default counts as a control only with th
 - **Leaks:** recordings of the screen: input values, page text, and (LogRocket) network request and response bodies. `identify` with name and email. A replay of an account page shows every personal field on it to everyone with dashboard access.
 - **Control:** LogRocket `dom.inputSanitizer`, `dom.textSanitizer`, `network.requestSanitizer` and `responseSanitizer`, `data-private` attribute; FullStory `fs-exclude` and `fs-mask` classes (private-by-default mode is a dashboard setting); Hotjar `data-hj-suppress`; Clarity `data-clarity-mask`. Check that new pages and fields with personal data carry the attribute.
 - **Grep:** `LogRocket\.\(init\|identify\)\|inputSanitizer\|requestSanitizer\|data-private\|FS(\|FS\.identify\|fs-exclude\|fs-mask\|hotjar\|data-hj-suppress\|clarity\|data-clarity-mask`
+
+## Feature flags and experiments
+
+### LaunchDarkly, Statsig, Unleash, Split, Optimizely, GrowthBook
+
+- **Leaks:** the user context or user object passed to evaluate a flag (`LDContext` / `user` with `email`, `name`, custom attributes; Statsig `StatsigUser` with `email`, `ip`, `custom`). The SDK sends it to the vendor, and it shows in the vendor's dashboard of users and in event exports. Client-side SDKs send it from the browser.
+- **Control:** pass only the key and the attributes the flag rules use; LaunchDarkly `privateAttributes` (or `allAttributesPrivate`) keeps attributes out of events; Statsig `privateAttributes` is used for evaluation and not logged. Check the option name for the pinned version.
+- **Grep:** `LDContext\|ldClient\|launchdarkly\|privateAttributes\|allAttributesPrivate\|StatsigUser\|statsig\|unleash\|splitio\|optimizely\|growthbook`
+
+## Job queues
+
+### Celery, RQ, Sidekiq, BullMQ, and others
+
+- **Leaks:** job arguments are serialized into the broker (Redis, RabbitMQ, SQS) and often into a result backend. They show in dashboards (Flower, Sidekiq Web, Bull Board), in worker logs and failure events (Celery and Sidekiq can include job args there; check the pinned version and log level), in retry and dead sets, and in error trackers that attach job args. A whole `user` dict as an argument copies every field to all of these.
+- **Control:** pass ids and load the record inside the job; Celery `argsrepr` / `kwargsrepr` hide args in logs and events; Sidekiq error handlers that drop args; BullMQ jobs with ids only, and `removeOnComplete` / `removeOnFail`.
+- **Grep:** `\.delay(\|apply_async\|send_task\|argsrepr\|kwargsrepr\|perform_async\|perform_later\|enqueue(\|queue\.add(\|new Queue(\|removeOnFail`
 
 ## LLM providers
 
@@ -151,7 +167,7 @@ SDK defaults change between versions. A default counts as a control only with th
 ## Committed data
 
 - **Leaks:** fixtures, seeds, snapshots, recorded HTTP cassettes (VCR, Polly, nock recordings), notebooks with outputs, SQL dumps and example configs that hold real people's data. Cassettes often hold real API responses with real customer records.
-- **Fake data looks like:** `example.com`, `example.org` and `.test` domains; `555-01xx` numbers; "Jane Doe"; Faker or factory output; obviously sequential values.
+- **Fake data looks like:** reserved example domains and test top-level domains (RFC 2606); reserved fictional phone ranges; placeholder names; Faker or factory output; obviously sequential values. Recognize it; don't quote it in the report.
 - **Real data looks like:** real email providers and company domains, varied realistic names, valid-format national ids or card numbers that pass a checksum, many rows with production-like spread, file names like `prod_dump` or `export_2024`.
 - **Control:** generated fake data; cassette filters (`filter_headers`, `before_record_response`) that scrub fields; `.gitignore` for dumps.
 - **Grep:** `fixtures\|seeds\|cassettes\|\.yaml\|\.json\|\.sql\|\.csv\|\.ipynb\|before_record\|filter_headers` over the changed files, then read them.
